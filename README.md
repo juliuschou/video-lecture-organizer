@@ -9,7 +9,8 @@
 
 ## 核心特色
 
-- **免手動安裝的 YouTube 轉 MP4 與字幕下載**：內建 `scripts/download_youtube.py`，透過 `uv run` 自動載入 `yt-dlp` 下載 H.264/AAC `.mp4`（預設最高 `1080p`，兼顧簡報清晰度與檔案大小），並可選配 `--subs` 自動下載中／英文字幕、清除自動字幕重複滾動行後存為 `逐字稿.txt`。
+- **免手動安裝的 YouTube 轉 MP4 與字幕下載**：內建 `scripts/download_youtube.py`，透過 `uv run` 自動載入 `yt-dlp` 下載 H.264/AAC `.mp4`（預設最高 `1080p`，兼顧簡報清晰度與檔案大小），並支援 `--subs` 自動下載清理後的 WebVTT `逐字稿.txt`。
+- **無字幕自動語音轉譯逐字稿（Whisper ASR Fallback）**：內建 `scripts/transcribe_mp4.py`（基於 `faster-whisper` `large-v3-turbo` ＋ Silero VAD 靜音過濾 ＋ OpenCC `s2twp` 繁體中文台灣用語轉換），自動偵測 NVIDIA GPU（CUDA `float16`）加速或無縫切換 CPU（`int8`）。下載 YouTube 時加上 `--transcribe-if-missing`，若影片本身沒有任何字幕，即自動將 MP4 轉譯為帶時間軸的 WebVTT `逐字稿.txt`；亦可直接對任何本機無字幕 MP4 單獨執行轉譯。
 - **兩階段多模態簡報擷取與去重**：透過 FFmpeg 等距取樣與避開子母畫面的全域餘弦相似度分群，跨全片自動去重；產生編號總覽圖（Contact Sheet）供 AI 視覺模型檢視後，精準裁除右下／角落人像視窗，同時自動保留全螢幕簡報不誤裁。
 - **知識確定性分級（Epistemic Tagging）**：將講者內容明確區分為 `講者引述`、`講者觀點`、`預測`、`待核`（語音辨識同音誤植提醒），並將偏離主軸的片尾觀眾提問／閒聊收斂至附錄章節。
 - **零外部依賴 Standalone 網頁**：無須任何 CDN 或前端框架，單一 `.html` 檔即可離線開啟、下載與分享：
@@ -83,14 +84,15 @@ git -C "$HOME\.gemini\config\skills\video-lecture-organizer" pull
 
 在對話中直接輸入 `/video-lecture-organizer` 或以自然語言描述需求，支援以下執行模式：
 
-1. **從 YouTube 網址一鍵下載 MP4（並可連同簡報擷取＋Standalone 網頁一次完成）**
+1. **從 YouTube 網址一鍵下載 MP4（有字幕抓字幕、無字幕自動轉譯逐字稿＋做成 Standalone 網頁）**
    ```text
    /video-lecture-organizer
-   請將這個 YouTube 影片 https://www.youtube.com/watch?v=XXXX 下載為 MP4（含字幕），擷取無頭像去重簡報並做成 Standalone HTML。
+   請將這個 YouTube 影片 https://www.youtube.com/watch?v=XXXX 下載為 MP4（若無字幕請自動轉譯逐字稿），擷取無頭像去重簡報並做成 Standalone HTML。
    ```
-   若只需要單純下載為 MP4：
+   若只需要單純下載為 MP4 或對本機無字幕 MP4 轉譯逐字稿：
    ```text
-   請幫我把 https://www.youtube.com/watch?v=XXXX 下載成 MP4 放到「D:\演講整理\主題資料夾」。
+   請幫我把 https://www.youtube.com/watch?v=XXXX 下載成 MP4，若沒字幕請轉成逐字稿.txt。
+   請將「D:\演講整理\主題\演講.mp4」轉譯成繁體中文逐字稿.txt。
    ```
 
 2. **本機端到端整理（MP4 ＋ 逐字稿 → 簡報圖 ＋ Standalone HTML）**
@@ -117,7 +119,8 @@ git -C "$HOME\.gemini\config\skills\video-lecture-organizer" pull
 ## 檔案結構說明（File Inventory）
 
 - `SKILL.md` — 技能主指令檔：定義 Stage 0–4 工作流、多模態檢視清單、知識確定性標籤規範與 `content.json` 結構範例。
-- `scripts/download_youtube.py` — 透過 `yt-dlp` 將 YouTube 網址下載為 H.264/AAC `.mp4`（預設 `<=1080p`），並支援 `--subs` 自動下載且清理 WebVTT 字幕為 `逐字稿.txt`。
+- `scripts/download_youtube.py` — 透過 `yt-dlp` 將 YouTube 網址下載為 H.264/AAC `.mp4`（預設 `<=1080p`），支援 `--subs` 下載清理 WebVTT 字幕，以及 `--transcribe-if-missing` 在無字幕時自動呼叫 Whisper 轉譯。
+- `scripts/transcribe_mp4.py` — 使用 `faster-whisper`（預設 `large-v3-turbo`）將無字幕 MP4／音訊轉譯為帶時間軸的 WebVTT `逐字稿.txt`（支援 Windows NVIDIA GPU CUDA 自動載入／CPU 自動降級，以及 OpenCC `s2twp` 繁體中文轉換）。
 - `scripts/extract_slides.py` — 兩階段（`candidate` 初篩總覽 ／ `finalize` 裁切輸出）簡報擷取去重腳本，輸出 `slides/slide_01.png ...` 與含出現秒數的 `slides/slides_manifest.json`。
 - `scripts/build_standalone.py` — 自動縮圖並轉為 Base64 JPEG（預設最大寬度 `1400px`）、解析 WebVTT／SRT／純文字逐字稿並合併段落、注入 `assets/template.html`，並執行圖片參照與 JS 語法檢查。
 - `assets/template.html` — 純 HTML＋CSS＋Vanilla JS 互動式網頁範本（支援列印樣式、RWD、深淺色主題、字級調整、浮動影片視窗、燈箱與逐字稿即時搜尋）。

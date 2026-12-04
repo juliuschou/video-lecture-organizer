@@ -1,11 +1,11 @@
 ---
 name: video-lecture-organizer
-description: Download YouTube lecture/talk videos as MP4 (with optional subtitles), extract deduplicated portrait-free presentation slides from MP4 videos, and/or synthesize transcripts, slide images, and MP4 video into a rich, interactive, standalone pure HTML + Vanilla JS webpage. Always use this skill whenever the user provides a YouTube URL to download as MP4 or organize into notes, wants to capture/deduplicate slides from an MP4 while excluding speaker portraits or Picture-in-Picture (PiP) insets, or wants to turn a lecture folder (逐字稿.txt / .vtt / .srt + slides + MP4) into a standalone HTML webpage.
+description: Download YouTube lecture/talk videos as MP4 (with subtitles or automatic Whisper ASR fallback), transcribe local MP4 videos into WebVTT transcripts (逐字稿.txt), extract deduplicated portrait-free presentation slides from MP4 videos, and/or synthesize transcripts, slide images, and MP4 video into a rich, interactive, standalone pure HTML + Vanilla JS webpage. Always use this skill whenever the user provides a YouTube URL to download or organize, needs to transcribe an MP4 without subtitles into 逐字稿.txt, wants to capture/deduplicate slides from an MP4 while excluding speaker portraits or Picture-in-Picture (PiP) insets, or wants to turn a lecture folder into a standalone HTML webpage.
 ---
 
 # Video Lecture Organizer
 
-Turn YouTube URLs or local lecture/commentary MP4 videos and transcripts into clean slide decks and downloadable, single-file standalone HTML + Vanilla JS study pages.
+Turn YouTube URLs or local lecture/commentary MP4 videos into clean WebVTT transcripts, portrait-free slide decks, and downloadable single-file standalone HTML + Vanilla JS study pages.
 
 ## Bundled Resources
 
@@ -13,14 +13,15 @@ Turn YouTube URLs or local lecture/commentary MP4 videos and transcripts into cl
 video-lecture-organizer/
 ├── SKILL.md
 ├── scripts/
-│   ├── download_youtube.py   # Zero-install yt-dlp YouTube -> H.264 MP4 (+ optional WebVTT 逐字稿.txt)
+│   ├── download_youtube.py   # Zero-install yt-dlp YouTube -> H.264 MP4 (+ subtitles or Whisper fallback)
+│   ├── transcribe_mp4.py     # faster-whisper MP4 -> WebVTT 逐字稿.txt (CUDA/CPU auto + OpenCC 繁體轉換)
 │   ├── extract_slides.py     # Two-pass FFmpeg + OpenCV slide extractor, deduplicator & PiP cropper
 │   └── build_standalone.py   # Base64 slide encoder + transcript parser + standalone HTML builder
 └── assets/
     └── template.html         # Pure HTML + CSS + Vanilla JS interactive template (zero CDN deps)
 ```
 
-Always run bundled Python scripts via `uv run <script_path>` (they carry PEP 723 inline dependencies for `yt-dlp`, `opencv-python-headless`, and `numpy`, so no global Python or yt-dlp install is required).
+Always run bundled Python scripts via `uv run <script_path>` (they carry PEP 723 inline dependencies for `yt-dlp`, `faster-whisper`, `opencc-python-reimplemented`, `opencv-python-headless`, and `numpy`, so no global Python environment setup is required).
 
 ---
 
@@ -30,8 +31,10 @@ Inspect the user's request and target directory first, then enter at the right s
 
 | User Request & Existing Files | Stages to Run |
 |---|---|
-| Only wants to download a YouTube URL as `.mp4` (with or without subtitles) | **Stage 0** only |
-| Gives a YouTube URL and wants slides and/or a standalone HTML study page | **Stage 0 → Stage 1** (and **→ Stage 2 → 3 → 4** if HTML requested) |
+| Only wants to download a YouTube URL as `.mp4` (with optional subtitles / ASR fallback) | **Stage 0** only |
+| Only wants to transcribe a local `.mp4` into `逐字稿.txt` | **Stage 0.5** only |
+| Gives a YouTube URL and wants a standalone HTML study page | **Stage 0 (`--transcribe-if-missing`) → Stage 1 → Stage 2 → Stage 3 → Stage 4** |
+| Local `.mp4` exists without `逐字稿.txt`, wants standalone HTML | **Stage 0.5 → Stage 1 → Stage 2 → Stage 3 → Stage 4** |
 | Local `.mp4` exists; only wants deduplicated, portrait-free slides | **Stage 1** only |
 | Already has `slides/` (or `images/`) + transcript + `.mp4`, wants standalone HTML | **Stage 2 → Stage 3 → Stage 4** |
 | Local `.mp4` + transcript exist (no slides yet), wants standalone HTML | **Stage 1 → Stage 2 → Stage 3 → Stage 4** |
@@ -47,12 +50,27 @@ uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\d
   --url "<youtube_url>" `
   --out-dir "<workspace>\<主題資料夾>" `
   --name "<主題檔名>" `
-  --subs
+  --transcribe-if-missing
 ```
 
 - **Browser-ready MP4**: Selects `<=1080p` H.264 (`avc1`) + AAC (`mp4a`) streams first and merges into `.mp4` via `ffmpeg`, ensuring smooth playback in HTML5 `<video>` without 4K file-size bloat (override height with `--max-height`). If `--out-dir` / `--name` are omitted, it automatically creates `<cwd>/<sanitized_video_title>/<sanitized_video_title>.mp4`.
-- **Automatic transcript (`--subs`)**: When `--subs` is passed and `逐字稿.txt` does not already exist in `--out-dir`, the script downloads manual or auto-generated subtitles (`zh-TW,zh-Hant,zh,en` priority), strips rolling-caption duplicate lines and inline `<c>` tags, and writes a clean WebVTT `逐字稿.txt` ready for Stage 2 & Stage 3.
-- **No subtitles on YouTube**: If `subtitles_status` returns `"none_available_on_youtube"` and the user asked for a full HTML note, inform the user that the MP4 is downloaded and ask them to provide `逐字稿.txt` (or confirm how they want to transcribe the audio) before proceeding to Stage 2.
+- **Subtitles with automatic Whisper fallback**:
+  - `--subs`: Downloads YouTube manual or auto-generated subtitles (`zh-TW,zh-Hant,zh,en` priority) and cleans rolling duplicate lines into WebVTT `逐字稿.txt`.
+  - `--transcribe-if-missing`: Tries YouTube subtitles first, and if the video has **no subtitles on YouTube**, automatically invokes `transcribe_mp4.py` (`faster-whisper`, default `large-v3-turbo`) to transcribe the downloaded MP4 into WebVTT `逐字稿.txt`!
+
+## Stage 0.5: Transcribe Local MP4 When Transcript Is Missing
+
+When a local `.mp4` has no `逐字稿.txt` (or the user asks to transcribe an MP4 directly):
+
+```powershell
+uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\transcribe_mp4.py" `
+  --video "<lecture_dir>\<video>.mp4" `
+  --out "<lecture_dir>\逐字稿.txt" `
+  --model "large-v3-turbo"
+```
+
+- **CUDA / CPU auto-detection**: Automatically registers pip-installed NVIDIA cuBLAS/cuDNN DLLs on Windows and runs on GPU (`float16`) when available, falling back seamlessly to CPU (`int8`) if CUDA is absent.
+- **Traditional Chinese (`s2twp`)**: Automatically converts Simplified Chinese Whisper output into Taiwan Traditional Chinese (`繁體中文`) via OpenCC (`--no-s2twp` to disable) and enables Silero VAD (`vad_filter=True`) to prevent silence hallucinations.
 
 ---
 

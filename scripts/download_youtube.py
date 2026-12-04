@@ -13,6 +13,7 @@ import argparse
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 import yt_dlp
@@ -98,6 +99,21 @@ def main() -> None:
         help="Also download YouTube subtitles/auto-captions into `逐字稿.txt` if not already present.",
     )
     ap.add_argument(
+        "--transcribe-if-missing",
+        action="store_true",
+        help="If YouTube has no subtitles (and `逐字稿.txt` does not exist), automatically transcribe the MP4 into `逐字稿.txt` via faster-whisper.",
+    )
+    ap.add_argument(
+        "--whisper-model",
+        default="large-v3-turbo",
+        help="Whisper model used when `--transcribe-if-missing` triggers (default: large-v3-turbo).",
+    )
+    ap.add_argument(
+        "--whisper-lang",
+        default=None,
+        help="Optional language code (e.g. 'zh', 'en') passed to Whisper fallback.",
+    )
+    ap.add_argument(
         "--sub-langs",
         default="zh-TW,zh-Hant,zh-HK,zh,zh-Hans,en",
         help="Comma-separated subtitle language priority (default: zh-TW,zh-Hant,zh-HK,zh,zh-Hans,en).",
@@ -139,7 +155,7 @@ def main() -> None:
     )
 
     langs = [x.strip() for x in args.sub_langs.split(",") if x.strip()]
-    want_subs = args.subs and not transcript_path.exists()
+    want_subs = (args.subs or args.transcribe_if_missing) and not transcript_path.exists()
 
     ydl_opts: dict = {
         "format": fmt_selector,
@@ -168,9 +184,23 @@ def main() -> None:
         if chosen:
             cleaned = clean_youtube_vtt(chosen.read_text(encoding="utf-8-sig"))
             transcript_path.write_text(cleaned, encoding="utf-8")
-            sub_status = f"saved ({chosen.name} -> 逐字稿.txt)"
+            sub_status = f"saved_youtube_sub ({chosen.name} -> 逐字稿.txt)"
             for v in vtts:
                 v.unlink(missing_ok=True)
+        elif args.transcribe_if_missing:
+            print("[whisper-fallback] No YouTube subtitles found; transcribing MP4 with faster-whisper ...")
+            transcribe_script = Path(__file__).resolve().parent / "transcribe_mp4.py"
+            uv_bin = shutil.which("uv") or "uv"
+            cmd = [
+                uv_bin, "run", str(transcribe_script),
+                "--video", str(mp4_path),
+                "--out", str(transcript_path),
+                "--model", args.whisper_model,
+            ]
+            if args.whisper_lang:
+                cmd.extend(["--lang", args.whisper_lang])
+            subprocess.run(cmd, check=True)
+            sub_status = f"transcribed_from_mp4 (model={args.whisper_model})"
         else:
             sub_status = "none_available_on_youtube"
     elif transcript_path.exists():
