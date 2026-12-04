@@ -139,6 +139,14 @@ def validate_content(data: dict, imgs: dict[str, str]) -> None:
             if sk not in slides_meta:
                 sys.exit(f"Chapter '{ch.get('id')}' references slide {sk} not defined in content.json 'slides'")
 
+    if "dag" in data and data["dag"]:
+        node_ids = {n["id"] for n in data["dag"].get("nodes", [])}
+        for edge in data["dag"].get("edges", []):
+            if len(edge) < 2 or edge[0] not in node_ids or edge[1] not in node_ids:
+                sys.exit(f"Invalid DAG edge {edge}: endpoints must exist in dag.nodes {sorted(node_ids)}")
+            if edge[0] == edge[1]:
+                sys.exit(f"Self-loop detected in Knowledge DAG: {edge}")
+
 
 def check_js_syntax(html: str) -> None:
     node = shutil.which("node")

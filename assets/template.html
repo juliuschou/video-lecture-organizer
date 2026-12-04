@@ -43,8 +43,16 @@ button{font:inherit;cursor:pointer}
 h2.sec{font-size:1.45rem;margin:0 0 4px;line-height:1.35}
 h3{font-size:1.08rem;margin:18px 0 8px}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:1px;font-weight:600}
-.tag.fact{background:#d3f9d8;color:#2b8a3e}.tag.op{background:#ffe8cc;color:#c2410c}.tag.fc{background:#d0ebff;color:#1971c2}.tag.unk{background:#e9ecef;color:#495057}
-html.dark .tag.fact{background:#14341c;color:#56d364}html.dark .tag.op{background:#3b2410;color:#ffa657}html.dark .tag.fc{background:#10304a;color:#79c0ff}html.dark .tag.unk{background:#2b323c;color:#cbd5e1}
+.tag.fact{background:#d3f9d8;color:#2b8a3e}
+.tag.op{background:#ffe8cc;color:#c2410c}
+.tag.as{background:#f3d9fa;color:#862e9c}
+.tag.fc{background:#d0ebff;color:#1971c2}
+.tag.unk{background:#e9ecef;color:#495057}
+html.dark .tag.fact{background:#14341c;color:#56d364}
+html.dark .tag.op{background:#3b2410;color:#ffa657}
+html.dark .tag.as{background:#341a3d;color:#e599f7}
+html.dark .tag.fc{background:#10304a;color:#79c0ff}
+html.dark .tag.unk{background:#2b323c;color:#cbd5e1}
 .ts{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border:1px solid var(--line);color:var(--accent);border-radius:999px;padding:1px 10px;font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;text-decoration:none}
 .ts:hover{background:var(--accent);color:#fff}
 .sechead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}
@@ -62,10 +70,21 @@ figure.slide figcaption{padding:8px 12px;font-size:.88rem;color:var(--muted);dis
 table{border-collapse:collapse;width:100%;font-size:.94rem}
 th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{background:var(--chip)}
-.tablewrap{overflow-x:auto}
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:10px}
+.tablewrap{overflow-x:auto;margin-top:10px}
+/* Knowledge DAG & Flow */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px;margin-top:10px}
 .flow .n{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.9rem}
 .flow .n b{display:block;color:var(--accent);font-size:.96rem;margin-bottom:2px}
+.flow .n .ntype{display:inline-block;font-size:11px;padding:0 6px;border-radius:6px;background:var(--card);border:1px solid var(--line);color:var(--muted);margin-bottom:4px}
+.dagedges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dagedges span{font-size:12.5px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+.dagedges span b{color:var(--ink)}
+/* Concept / Step Ladder */
+.ladder{display:grid;gap:10px;margin-top:10px}
+.ladder .step{display:flex;gap:12px;align-items:flex-start;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ladder .step .idx{background:var(--accent);color:#fff;border-radius:8px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;margin-top:2px}
+.ladder .step b{display:block;margin-bottom:2px}
+.ladder .step small{display:block;color:var(--muted);margin-top:4px}
 .tl{position:relative;display:flex;height:32px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
 .tl .seg{height:100%;cursor:pointer;opacity:.88;border-right:1px solid rgba(255,255,255,.45)}
 .tl .seg:hover{opacity:1;filter:brightness(1.1)}
@@ -127,22 +146,25 @@ html.dark .tl .cur{background:#fff}
 
 <main class="wrap" id="main">
   <section class="card" id="overview">
-    <h2 class="sec">📍 總覽：先看全貌</h2>
+    <h2 class="sec">📍 總覽與知識依賴架構</h2>
     <div class="summary" id="ovSummary"></div>
-    <div id="flowWrap"><h3 id="flowHeading">邏輯依賴脈絡</h3><div class="flow" id="flow"></div></div>
+    <div id="flowWrap"><h3 id="flowHeading">知識依賴圖（Knowledge DAG）</h3><div class="flow" id="flow"></div><div class="dagedges" id="dagedges"></div></div>
     <h3>章節時間軸（點擊可跳轉影片；橘點＝簡報圖出現）</h3>
     <div class="tl" id="tl"></div>
     <div class="tlmarks" id="tlmarks"></div>
     <h3>章節目錄</h3>
     <div class="toc" id="toc"></div>
-    <div class="callout"><b>閱讀標記說明：</b>
-      <span class="tag fact">講者引述</span>來自財報、新聞、論文或簡報數據；
-      <span class="tag op">講者觀點</span>講者的詮釋、推論或評價；
-      <span class="tag fc">預測</span>對未來趨勢或時程的估計；
-      <span class="tag unk">待核</span>語音辨識可能有同音誤植、需對照原片確認。</div>
+    <div class="callout"><b>確定性分級標記（Epistemic Certainty）：</b>
+      <span class="tag fact">講者引述</span>簡報數據、財報、論文或既定事實；
+      <span class="tag op">講者推論</span>講者的因果詮釋、評價或觀點；
+      <span class="tag as">前提假設</span>論證所依賴的條件或假設；
+      <span class="tag fc">預測／建議</span>對未來趨勢的估計或行動方案；
+      <span class="tag unk">待核</span>語音辨識同音疑問或待查證資訊。</div>
   </section>
 
   <div id="chapters"></div>
+
+  <div id="dynamicSections"></div>
 
   <section class="card" id="numbers" style="display:none">
     <h2 class="sec" id="numTitle">🔢 關鍵數據與要點速查</h2>
@@ -191,9 +213,15 @@ const CH = PAGE_DATA.chapters || [];
 const PALETTE = ["#1f6feb","#e8590c","#2b8a3e","#9c36b5","#c2255c","#0b7285","#d9480f","#c92a2a","#5f3dc4","#6c757d"];
 const TAG_HTML = {
   fact:'<span class="tag fact">講者引述</span>',
-  op:'<span class="tag op">講者觀點</span>',
-  fc:'<span class="tag fc">預測</span>',
-  unk:'<span class="tag unk">待核</span>'
+  established:'<span class="tag fact">講者引述</span>',
+  op:'<span class="tag op">講者推論</span>',
+  inferred:'<span class="tag op">講者推論</span>',
+  as:'<span class="tag as">前提假設</span>',
+  assumed:'<span class="tag as">前提假設</span>',
+  fc:'<span class="tag fc">預測／建議</span>',
+  proposed:'<span class="tag fc">預測／建議</span>',
+  unk:'<span class="tag unk">待核</span>',
+  unknown:'<span class="tag unk">待核</span>'
 };
 const fmt = s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(x).padStart(2,"0")};
 const $=s=>document.querySelector(s);
@@ -207,14 +235,40 @@ $("#ovSummary").innerHTML = PAGE_DATA.overview_html || "";
 $("#vfn").textContent = VIDEO_FILE;
 $("#vfn2").textContent = VIDEO_FILE;
 
-const metaItems = [...(PAGE_DATA.meta || []), `📑 ${CH.length} 個章節`, `🖼 ${SL.length} 張簡報圖`];
+const metaItems = [];
+if(PAGE_DATA.task_class) metaItems.push(`🧭 類型：${PAGE_DATA.task_class}`);
+metaItems.push(...(PAGE_DATA.meta || []), `📑 ${CH.length} 個章節`, `🖼 ${SL.length} 張簡報圖`);
 metaItems.forEach(m=>$("#heroMeta").appendChild(el("span",null,m)));
 (PAGE_DATA.thesis || []).forEach(([a,b])=>$("#thesis").appendChild(el("div",null,`<b>${a}</b>${b}`)));
 
-if(PAGE_DATA.flow && PAGE_DATA.flow.length){
+/* Knowledge DAG or linear flow */
+if(PAGE_DATA.dag && PAGE_DATA.dag.nodes && PAGE_DATA.dag.nodes.length){
+  const nmap = {};
+  PAGE_DATA.dag.nodes.forEach(n=>{
+    nmap[n.id] = n.title;
+    const badge = n.type ? `<span class="ntype">${n.type}</span>` : "";
+    $("#flow").appendChild(el("div","n",`${badge}<b>${n.title}</b>${n.desc||""}`));
+  });
+  (PAGE_DATA.dag.edges || []).forEach(([u,v,rel])=>{
+    const label = rel ? ` ──(${rel})──▶ ` : " ──▶ ";
+    $("#dagedges").appendChild(el("span",null,`<b>${nmap[u]||u}</b>${label}<b>${nmap[v]||v}</b>`));
+  });
+}else if(PAGE_DATA.flow && PAGE_DATA.flow.length){
   PAGE_DATA.flow.forEach(([a,b],i)=>$("#flow").appendChild(el("div","n",`<b>${i+1}. ${a}</b>${b}`)));
 }else{
   $("#flowWrap").style.display="none";
+}
+
+function renderTableHTML(headers, rows){
+  let h=`<div class="tablewrap"><table><tr>${(headers||[]).map(x=>`<th>${x}</th>`).join("")}</tr>`;
+  (rows||[]).forEach(r=>{
+    h+=`<tr>${r.map(cell=>{
+      const str = String(cell);
+      const idx = CH.findIndex(x=>x.id===str);
+      return `<td>${idx>=0 ? `<a href="#${str}">第 ${idx+1} 章</a>` : str}</td>`;
+    }).join("")}</tr>`;
+  });
+  return h+"</table></div>";
 }
 
 CH.forEach((c,i)=>{
@@ -241,6 +295,7 @@ CH.forEach((c,i)=>{
     else{h+=`<li>${TAG_HTML[p.tag]||""}${p.html||p.text||""}</li>`;}
   });
   h+="</ul>";
+  if(c.table && c.table.rows) h += renderTableHTML(c.table.headers, c.table.rows);
   if(c.callout) h+=`<div class="callout">${c.callout}</div>`;
   if(c.slides && c.slides.length){
     h+=`<h3>相關簡報</h3><div class="slides ${c.slides.length===1?'one':''}">`;
@@ -253,17 +308,29 @@ CH.forEach((c,i)=>{
   s.innerHTML=h; host.appendChild(s);
 });
 
+/* Adaptive Dynamic Sections (chosen dynamically by task class) */
+const dynHost = $("#dynamicSections");
+(PAGE_DATA.custom_sections || []).forEach((sec, idx)=>{
+  const card = el("section","card"); card.id = sec.id || ("dyn_"+idx);
+  let h = `<h2 class="sec">${sec.title||""}</h2>`;
+  if(sec.summary) h += `<p style="color:var(--muted);margin-top:2px">${sec.summary}</p>`;
+  if(sec.type === "matrix" && sec.rows){
+    h += renderTableHTML(sec.headers, sec.rows);
+  }else if(sec.type === "ladder" && sec.steps){
+    h += `<div class="ladder">`;
+    sec.steps.forEach((st, k)=>{
+      h += `<div class="step"><span class="idx">${k+1}</span><div><b>${st.title||""}</b><div>${st.body||""}</div>${st.check?`<small>✔ 檢核／前提：${st.check}</small>`:""}</div></div>`;
+    });
+    h += `</div>`;
+  }
+  card.innerHTML = h; dynHost.appendChild(card);
+});
+
 if(PAGE_DATA.key_table && PAGE_DATA.key_table.length){
   $("#numbers").style.display="";
   if(PAGE_DATA.key_table_title) $("#numTitle").textContent = PAGE_DATA.key_table_title;
   const cols = PAGE_DATA.key_table_headers || ["項目","重點內容／數值","章節"];
-  let nh=`<tr>${cols.map(x=>`<th>${x}</th>`).join("")}</tr>`;
-  PAGE_DATA.key_table.forEach(([a,b,cid])=>{
-    const idx=CH.findIndex(x=>x.id===cid);
-    const link = idx>=0 ? `<a href="#${cid}">第 ${idx+1} 章</a>` : (cid||"");
-    nh+=`<tr><td>${a}</td><td>${b}</td><td>${link}</td></tr>`;
-  });
-  $("#numtable").innerHTML=nh;
+  $("#numtable").outerHTML = renderTableHTML(cols, PAGE_DATA.key_table);
 }
 
 SL.forEach(k=>{const g=el("div","g",`<img data-slide="${k}" alt=""><div>#${k}｜${fmt(SLIDES[k].t)}</div>`); g.onclick=()=>openLB(k); $("#gal").appendChild(g);});
