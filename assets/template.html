@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__PAGE_TITLE__｜圖文整理 Standalone</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --ink:#1b2430; --muted:#5d6b7c; --line:#e1e5eb;
+  --accent:#1f6feb; --accent2:#e8590c; --chip:#eef2f7; --shadow:0 2px 10px rgba(20,30,50,.08);
+  --fs:16px;
+}
+html.dark{
+  --bg:#0f141b; --card:#171e28; --ink:#e6ebf2; --muted:#93a1b3; --line:#27313f;
+  --accent:#58a6ff; --accent2:#ff9a52; --chip:#202a37; --shadow:0 2px 12px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:68px;font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.76}
+a{color:var(--accent)}
+.topbar{position:sticky;top:0;z-index:50;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.topbar .in{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 16px}
+.topbar .brand{font-weight:700;white-space:nowrap;font-size:15px}
+.topbar nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:thin}
+.topbar nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:4px 10px;border-radius:999px;font-size:13.5px}
+.topbar nav a:hover{background:var(--chip);color:var(--ink)}
+.topbar nav a.on{background:var(--accent);color:#fff}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:13.5px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px 80px}
+.hero{background:linear-gradient(135deg,#0b2447 0%,#19376d 55%,#4c63b6 100%);color:#fff;border-radius:0 0 20px 20px;padding:42px 16px 34px}
+.hero .in{max-width:1200px;margin:0 auto}
+.hero h1{margin:0 0 8px;font-size:clamp(24px,3.8vw,38px);line-height:1.3}
+.hero p.sub{margin:0 0 18px;opacity:.9;max-width:860px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.hero .meta span{background:rgba(255,255,255,.15);padding:3px 12px;border-radius:999px;font-size:13px}
+.thesis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.thesis div{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px 14px;font-size:.92rem}
+.thesis b{display:block;font-size:.98rem;margin-bottom:3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px;margin-top:20px}
+h2.sec{font-size:1.45rem;margin:0 0 4px;line-height:1.35}
+h3{font-size:1.08rem;margin:18px 0 8px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;margin-right:6px;vertical-align:1px;font-weight:600}
+.tag.fact{background:#d3f9d8;color:#2b8a3e}.tag.op{background:#ffe8cc;color:#c2410c}.tag.fc{background:#d0ebff;color:#1971c2}.tag.unk{background:#e9ecef;color:#495057}
+html.dark .tag.fact{background:#14341c;color:#56d364}html.dark .tag.op{background:#3b2410;color:#ffa657}html.dark .tag.fc{background:#10304a;color:#79c0ff}html.dark .tag.unk{background:#2b323c;color:#cbd5e1}
+.ts{display:inline-flex;align-items:center;gap:4px;background:var(--chip);border:1px solid var(--line);color:var(--accent);border-radius:999px;padding:1px 10px;font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;text-decoration:none}
+.ts:hover{background:var(--accent);color:#fff}
+.sechead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px}
+.num{background:var(--accent);color:#fff;border-radius:10px;min-width:34px;height:34px;display:inline-grid;place-items:center;font-weight:700;font-size:15px}
+.summary{font-size:1.03rem;border-left:4px solid var(--accent);padding:8px 14px;background:var(--chip);border-radius:0 10px 10px 0;margin:10px 0 14px}
+ul.pts{padding-left:1.15em;margin:8px 0}
+ul.pts li{margin:7px 0}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent2);background:var(--chip);border-radius:8px;padding:10px 14px;margin:14px 0;font-size:.95rem}
+.callout b{color:var(--accent2)}
+.slides{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:14px}
+.slides.one{grid-template-columns:minmax(0,840px)}
+figure.slide{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+figure.slide img{display:block;width:100%;height:auto;cursor:zoom-in;background:#000}
+figure.slide figcaption{padding:8px 12px;font-size:.88rem;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--chip)}
+.tablewrap{overflow-x:auto}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:10px}
+.flow .n{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:.9rem}
+.flow .n b{display:block;color:var(--accent);font-size:.96rem;margin-bottom:2px}
+.tl{position:relative;display:flex;height:32px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
+.tl .seg{height:100%;cursor:pointer;opacity:.88;border-right:1px solid rgba(255,255,255,.45)}
+.tl .seg:hover{opacity:1;filter:brightness(1.1)}
+.tlmarks{position:relative;height:18px;margin-top:2px}
+.tlmarks i{position:absolute;top:3px;width:8px;height:8px;border-radius:50%;background:var(--accent2);transform:translateX(-50%);cursor:pointer}
+.tl .cur{position:absolute;top:0;bottom:0;width:2px;background:#000;pointer-events:none;left:0}
+html.dark .tl .cur{background:#fff}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.gal .g{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:pointer}
+.gal .g img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.gal .g div{padding:5px 8px;font-size:12.5px;color:var(--muted)}
+.tsbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tsbar input{flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.tsbox{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 14px}
+.tsbox .row{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tsbox .row .ts{flex:none;height:24px}
+.tsbox .row p{margin:0;font-size:.95rem}
+.tsbox mark{background:#ffe066;color:#000;border-radius:3px;padding:0 2px}
+.tsbox .row.active{background:var(--chip)}
+#dock{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));background:#000;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.55);z-index:80;display:none;overflow:hidden;border:1px solid #333}
+#dock.big{width:min(820px,calc(100vw - 32px))}
+#dock .bar{display:flex;align-items:center;gap:6px;padding:5px 8px;background:#161b22;color:#c9d1d9;font-size:13px}
+#dock .bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dock .bar button{background:#2d333b;color:#c9d1d9;border:0;border-radius:6px;padding:2px 8px}
+#dock video{display:block;width:100%;background:#000}
+#vidmsg{display:none;color:#ffb4a2;padding:10px;font-size:13px;background:#161b22}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#lb img{max-width:94vw;max-height:80vh;object-fit:contain}
+#lb .cap{color:#e6ebf2;margin-top:10px;text-align:center;font-size:15px;max-width:90vw}
+#lb .ctl{position:absolute;top:12px;right:16px;display:flex;gap:8px}
+#lb .nav{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;background:rgba(15,20,28,.75);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:50%;width:48px;height:48px;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#lb .prev{left:14px}#lb .next{right:14px}
+.foot{color:var(--muted);font-size:13.5px;margin-top:30px}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:10px}
+.toc a{display:flex;gap:8px;align-items:center;text-decoration:none;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:.94rem}
+.toc a:hover{border-color:var(--accent)}
+.toc a.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.toc small{color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+@media print{.topbar,#dock,#lb,.btn,.tsbar{display:none!important}.card{box-shadow:none;break-inside:avoid}.tsbox{max-height:none}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in">
+  <span class="brand" id="brandTitle">📑 演講整理</span>
+  <nav id="topnav"></nav>
+  <button class="btn" id="btnFsDec" title="縮小字級">A-</button>
+  <button class="btn" id="btnFsInc" title="放大字級">A+</button>
+  <button class="btn" id="btnPlayer">▶ 影片</button>
+  <button class="btn" id="btnTheme" title="切換深色/淺色">🌓</button>
+</div></div>
+
+<header class="hero"><div class="in">
+  <h1 id="heroTitle"></h1>
+  <p class="sub" id="heroSub"></p>
+  <div class="meta" id="heroMeta"></div>
+  <div class="thesis" id="thesis"></div>
+  <p style="margin:18px 0 0"><button class="btn primary" id="btnPlayer2">▶ 開啟影片播放器</button></p>
+</div></header>
+
+<main class="wrap" id="main">
+  <section class="card" id="overview">
+    <h2 class="sec">📍 總覽：先看全貌</h2>
+    <div class="summary" id="ovSummary"></div>
+    <div id="flowWrap"><h3 id="flowHeading">邏輯依賴脈絡</h3><div class="flow" id="flow"></div></div>
+    <h3>章節時間軸（點擊可跳轉影片；橘點＝簡報圖出現）</h3>
+    <div class="tl" id="tl"></div>
+    <div class="tlmarks" id="tlmarks"></div>
+    <h3>章節目錄</h3>
+    <div class="toc" id="toc"></div>
+    <div class="callout"><b>閱讀標記說明：</b>
+      <span class="tag fact">講者引述</span>來自財報、新聞、論文或簡報數據；
+      <span class="tag op">講者觀點</span>講者的詮釋、推論或評價；
+      <span class="tag fc">預測</span>對未來趨勢或時程的估計；
+      <span class="tag unk">待核</span>語音辨識可能有同音誤植、需對照原片確認。</div>
+  </section>
+
+  <div id="chapters"></div>
+
+  <section class="card" id="numbers" style="display:none">
+    <h2 class="sec" id="numTitle">🔢 關鍵數據與要點速查</h2>
+    <div class="tablewrap"><table id="numtable"></table></div>
+  </section>
+
+  <section class="card" id="gallery">
+    <h2 class="sec">🖼 簡報圖總覽</h2>
+    <p style="color:var(--muted);margin-top:0">點縮圖放大檢視；放大後可用鍵盤 ← → 切換、Esc 關閉，或直接跳轉對應影片段落。</p>
+    <div class="gal" id="gal"></div>
+  </section>
+
+  <section class="card" id="transcript">
+    <h2 class="sec">📜 完整逐字稿（可搜尋）</h2>
+    <p style="color:var(--muted);margin-top:0">點時間標籤可跳轉影片播放位置；播放時會自動高亮目前段落。</p>
+    <div class="tsbar"><input id="q" type="search" placeholder="輸入關鍵字即時篩選逐字稿…"><span id="qcount" style="align-self:center;color:var(--muted)"></span></div>
+    <div class="tsbox" id="tsbox"></div>
+  </section>
+
+  <p class="foot">本頁為單一純 HTML＋JS 離線檔案：所有簡報圖與逐字稿皆已內嵌；影片檔因體積較大採相對路徑讀取，請將本檔與 <code id="vfn"></code> 置於同一資料夾即可同步播放。</p>
+</main>
+
+<div id="dock">
+  <div class="bar"><span id="dockTitle">影片播放器</span><button id="dockSize">放大</button><button id="dockClose">✕</button></div>
+  <video id="vid" controls preload="metadata" playsinline></video>
+  <div id="vidmsg">⚠ 找不到影片檔。請將本 HTML 與 MP4 放在同一個資料夾（檔名：<span id="vfn2"></span>）。</div>
+</div>
+
+<div id="lb">
+  <div class="ctl"><button class="btn" id="lbSeek">▶ 影片跳到此處</button><button class="btn" id="lbClose">✕ 關閉</button></div>
+  <button class="nav prev" id="lbPrev">‹</button>
+  <img id="lbImg" alt="">
+  <button class="nav next" id="lbNext">›</button>
+  <div class="cap" id="lbCap"></div>
+</div>
+
+<script>
+/*__PAGE_DATA__*/
+/*__IMGS__*/
+/*__TRANSCRIPT__*/
+
+const VIDEO_FILE = PAGE_DATA.video_file || "";
+const DURATION = Math.max(1, PAGE_DATA.duration || 3600);
+const SLIDES = PAGE_DATA.slides || {};
+const CH = PAGE_DATA.chapters || [];
+const PALETTE = ["#1f6feb","#e8590c","#2b8a3e","#9c36b5","#c2255c","#0b7285","#d9480f","#c92a2a","#5f3dc4","#6c757d"];
+const TAG_HTML = {
+  fact:'<span class="tag fact">講者引述</span>',
+  op:'<span class="tag op">講者觀點</span>',
+  fc:'<span class="tag fc">預測</span>',
+  unk:'<span class="tag unk">待核</span>'
+};
+const fmt = s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+":":"")+String(m).padStart(h?2:1,"0")+":"+String(x).padStart(2,"0")};
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const SL = Object.keys(SLIDES).sort((a,b)=>(+a)-(+b));
+
+$("#brandTitle").textContent = PAGE_DATA.short_brand || "📑 演講整理";
+$("#heroTitle").textContent = PAGE_DATA.title || "";
+$("#heroSub").textContent = PAGE_DATA.subtitle || "";
+$("#ovSummary").innerHTML = PAGE_DATA.overview_html || "";
+$("#vfn").textContent = VIDEO_FILE;
+$("#vfn2").textContent = VIDEO_FILE;
+
+const metaItems = [...(PAGE_DATA.meta || []), `📑 ${CH.length} 個章節`, `🖼 ${SL.length} 張簡報圖`];
+metaItems.forEach(m=>$("#heroMeta").appendChild(el("span",null,m)));
+(PAGE_DATA.thesis || []).forEach(([a,b])=>$("#thesis").appendChild(el("div",null,`<b>${a}</b>${b}`)));
+
+if(PAGE_DATA.flow && PAGE_DATA.flow.length){
+  PAGE_DATA.flow.forEach(([a,b],i)=>$("#flow").appendChild(el("div","n",`<b>${i+1}. ${a}</b>${b}`)));
+}else{
+  $("#flowWrap").style.display="none";
+}
+
+CH.forEach((c,i)=>{
+  const col = c.color || PALETTE[i % PALETTE.length];
+  c._color = col;
+  const a=el("a",null,(i+1)+" "+(c.short||c.title)); a.href="#"+c.id; a.dataset.id=c.id; $("#topnav").appendChild(a);
+  const t=el("a",null,`<span class="num" style="background:${col};min-width:26px;height:26px;font-size:13px">${i+1}</span><span>${c.title}</span><small>${fmt(c.start)}</small>`);
+  t.href="#"+c.id; t.dataset.id=c.id; $("#toc").appendChild(t);
+  const seg=el("div","seg"); seg.style.cssText=`width:${Math.max(0.5,(c.end-c.start)/DURATION*100)}%;background:${col}`;
+  seg.title=`${i+1}. ${c.short||c.title}（${fmt(c.start)}）`;
+  seg.onclick=()=>seek(c.start,c.title); $("#tl").appendChild(seg);
+});
+const cur=el("div","cur"); $("#tl").appendChild(cur);
+SL.forEach(k=>{const s=SLIDES[k]; const d=el("i"); d.style.left=(s.t/DURATION*100)+"%"; d.title=`簡報 #${k}（${fmt(s.t)}）`; d.onclick=()=>openLB(k); $("#tlmarks").appendChild(d);});
+
+const host=$("#chapters");
+CH.forEach((c,i)=>{
+  const s=el("section","card"); s.id=c.id;
+  let h=`<div class="sechead"><span class="num" style="background:${c._color}">${i+1}</span><h2 class="sec">${c.title}</h2>
+    <a class="ts" data-seek="${c.start}" title="從這裡開始播放">▶ ${fmt(c.start)}–${fmt(c.end)}</a></div>
+    <div class="summary">${c.summary||""}</div><ul class="pts">`;
+  (c.points||[]).forEach(p=>{
+    if(typeof p==="string"){h+=`<li>${p}</li>`;}
+    else{h+=`<li>${TAG_HTML[p.tag]||""}${p.html||p.text||""}</li>`;}
+  });
+  h+="</ul>";
+  if(c.callout) h+=`<div class="callout">${c.callout}</div>`;
+  if(c.slides && c.slides.length){
+    h+=`<h3>相關簡報</h3><div class="slides ${c.slides.length===1?'one':''}">`;
+    c.slides.forEach(n=>{
+      const k=String(n), sm=SLIDES[k]||{t:c.start,cap:""};
+      h+=`<figure class="slide"><img data-slide="${k}" alt="簡報 ${k}"><figcaption><b>#${k}</b> ${sm.cap} <a class="ts" data-seek="${sm.t}">▶ ${fmt(sm.t)}</a></figcaption></figure>`;
+    });
+    h+="</div>";
+  }
+  s.innerHTML=h; host.appendChild(s);
+});
+
+if(PAGE_DATA.key_table && PAGE_DATA.key_table.length){
+  $("#numbers").style.display="";
+  if(PAGE_DATA.key_table_title) $("#numTitle").textContent = PAGE_DATA.key_table_title;
+  const cols = PAGE_DATA.key_table_headers || ["項目","重點內容／數值","章節"];
+  let nh=`<tr>${cols.map(x=>`<th>${x}</th>`).join("")}</tr>`;
+  PAGE_DATA.key_table.forEach(([a,b,cid])=>{
+    const idx=CH.findIndex(x=>x.id===cid);
+    const link = idx>=0 ? `<a href="#${cid}">第 ${idx+1} 章</a>` : (cid||"");
+    nh+=`<tr><td>${a}</td><td>${b}</td><td>${link}</td></tr>`;
+  });
+  $("#numtable").innerHTML=nh;
+}
+
+SL.forEach(k=>{const g=el("div","g",`<img data-slide="${k}" alt=""><div>#${k}｜${fmt(SLIDES[k].t)}</div>`); g.onclick=()=>openLB(k); $("#gal").appendChild(g);});
+document.querySelectorAll("img[data-slide]").forEach(im=>{const k=im.dataset.slide; im.src=IMGS[k]; if(!im.closest(".g")) im.onclick=()=>openLB(k);});
+
+const vid=$("#vid"), dock=$("#dock");
+if(VIDEO_FILE) vid.src=encodeURI(VIDEO_FILE);
+vid.addEventListener("error",()=>{$("#vidmsg").style.display="block"});
+function showDock(title){dock.style.display="block"; if(title) $("#dockTitle").textContent=title}
+function seek(t,title){
+  showDock(title||"影片播放器");
+  const go=()=>{try{vid.currentTime=t;}catch(e){} vid.play().catch(()=>{});};
+  if(vid.readyState>=1) go(); else {vid.addEventListener("loadedmetadata",go,{once:true}); vid.load();}
+}
+["#btnPlayer","#btnPlayer2"].forEach(s=>$(s).onclick=()=>showDock());
+$("#dockClose").onclick=()=>{vid.pause();dock.style.display="none"};
+$("#dockSize").onclick=()=>{dock.classList.toggle("big"); $("#dockSize").textContent=dock.classList.contains("big")?"縮小":"放大"};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-seek]"); if(a){e.preventDefault(); seek(+a.dataset.seek,"影片 "+fmt(+a.dataset.seek));}});
+
+function curChapter(t){let k=0;CH.forEach((c,i)=>{if(t>=c.start)k=i});return k}
+function updateOn(i){if(!CH[i])return; document.querySelectorAll("#topnav a,.toc a").forEach(a=>a.classList.toggle("on",a.dataset.id===CH[i].id))}
+vid.addEventListener("timeupdate",()=>{cur.style.left=Math.min(100,vid.currentTime/DURATION*100)+"%"; updateOn(curChapter(vid.currentTime)); markRow(vid.currentTime);});
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&vid.paused){const i=CH.findIndex(c=>c.id===e.target.id); if(i>=0) updateOn(i);}})},{rootMargin:"-30% 0px -60% 0px"});
+document.querySelectorAll("#chapters .card").forEach(s=>io.observe(s));
+
+let lbIdx=0; const lb=$("#lb");
+function drawLB(){const k=SL[lbIdx]; if(!k)return; $("#lbImg").src=IMGS[k]; $("#lbCap").innerHTML=`<b>#${k}</b>（${fmt(SLIDES[k].t)}）${SLIDES[k].cap}`;}
+function openLB(k){lbIdx=Math.max(0,SL.indexOf(String(k))); lb.style.display="flex"; drawLB();}
+function closeLB(){lb.style.display="none"}
+$("#lbClose").onclick=closeLB;
+$("#lbPrev").onclick=()=>{lbIdx=(lbIdx+SL.length-1)%SL.length;drawLB()};
+$("#lbNext").onclick=()=>{lbIdx=(lbIdx+1)%SL.length;drawLB()};
+$("#lbSeek").onclick=()=>{const k=SL[lbIdx]; closeLB(); seek(SLIDES[k].t,"簡報 #"+k);};
+lb.addEventListener("click",e=>{if(e.target===lb)closeLB()});
+document.addEventListener("keydown",e=>{if(lb.style.display!=="flex")return; if(e.key==="Escape")closeLB(); if(e.key==="ArrowLeft")$("#lbPrev").click(); if(e.key==="ArrowRight")$("#lbNext").click();});
+
+const box=$("#tsbox"); const rows=[];
+TRANSCRIPT.forEach(([t,txt])=>{const r=el("div","row",`<a class="ts" data-seek="${t}">${fmt(t)}</a><p></p>`); r.querySelector("p").textContent=txt; box.appendChild(r); rows.push([r,txt,t]);});
+let lastRow=null;
+function markRow(t){let r=null;for(const x of rows){if(x[2]<=t)r=x[0];else break} if(r!==lastRow){if(lastRow)lastRow.classList.remove("active"); if(r)r.classList.add("active"); lastRow=r;}}
+$("#q").addEventListener("input",e=>{
+  const q=e.target.value.trim(); let n=0;
+  rows.forEach(([r,txt])=>{const p=r.querySelector("p"); if(!q){r.style.display="";p.textContent=txt;return}
+    const i=txt.toLowerCase().indexOf(q.toLowerCase());
+    if(i<0){r.style.display="none";return}
+    r.style.display="";n++;
+    p.innerHTML=""; p.append(txt.slice(0,i)); const m=document.createElement("mark"); m.textContent=txt.slice(i,i+q.length); p.append(m); p.append(txt.slice(i+q.length));
+  });
+  $("#qcount").textContent=q?`符合 ${n} 段`:"";
+});
+
+const root=document.documentElement;
+let fs = 16;
+try{
+  if(localStorage.getItem("theme")==="dark") root.classList.add("dark");
+  const savedFs = +localStorage.getItem("fs");
+  if(savedFs>=14 && savedFs<=22){fs=savedFs; root.style.setProperty("--fs",fs+"px");}
+}catch(e){}
+$("#btnTheme").onclick=()=>{root.classList.toggle("dark");try{localStorage.setItem("theme",root.classList.contains("dark")?"dark":"light")}catch(e){}};
+$("#btnFsInc").onclick=()=>{fs=Math.min(22,fs+1);root.style.setProperty("--fs",fs+"px");try{localStorage.setItem("fs",fs)}catch(e){}};
+$("#btnFsDec").onclick=()=>{fs=Math.max(14,fs-1);root.style.setProperty("--fs",fs+"px");try{localStorage.setItem("fs",fs)}catch(e){}};
+if(CH.length) updateOn(0);
+</script>
+</body>
+</html>
