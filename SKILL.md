@@ -54,23 +54,35 @@ uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\d
 ```
 
 - **Browser-ready MP4**: Selects `<=1080p` H.264 (`avc1`) + AAC (`mp4a`) streams first and merges into `.mp4` via `ffmpeg`, ensuring smooth playback in HTML5 `<video>` without 4K file-size bloat (override height with `--max-height`). If `--out-dir` / `--name` are omitted, it automatically creates `<cwd>/<sanitized_video_title>/<sanitized_video_title>.mp4`.
-- **Subtitles with automatic Whisper fallback**:
+- **Subtitles with automatic Whisper fallback (Chinese & English)**:
   - `--subs`: Downloads YouTube manual or auto-generated subtitles (`zh-TW,zh-Hant,zh,en` priority) and cleans rolling duplicate lines into WebVTT `逐字稿.txt`.
-  - `--transcribe-if-missing`: Tries YouTube subtitles first, and if the video has **no subtitles on YouTube**, automatically invokes `transcribe_mp4.py` (`faster-whisper`, default `large-v3-turbo`) to transcribe the downloaded MP4 into WebVTT `逐字稿.txt`!
+  - `--transcribe-if-missing`: Tries YouTube subtitles first, and if the video has **no subtitles on YouTube**, automatically invokes `transcribe_mp4.py` (`faster-whisper`) to transcribe the MP4 in its spoken language (`--whisper-lang auto` by default: English audio → English WebVTT; Chinese audio → Traditional Chinese WebVTT; or force English ASR via `--whisper-lang en`).
+  - `--translate-to-en`: Prioritizes English subtitles on YouTube, and if missing, translates non-English MP4 speech directly into an **English** WebVTT `逐字稿.txt` (`--task translate`).
 
-## Stage 0.5: Transcribe Local MP4 When Transcript Is Missing
+## Stage 0.5: Transcribe or Translate Local MP4 When Transcript Is Missing
 
-When a local `.mp4` has no `逐字稿.txt` (or the user asks to transcribe an MP4 directly):
+When a local `.mp4` has no `逐字稿.txt` (or the user asks to transcribe/translate an MP4 into Chinese or English):
 
 ```powershell
+# Auto-detect spoken language (English -> English WebVTT; Chinese -> Traditional Chinese WebVTT)
 uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\transcribe_mp4.py" `
   --video "<lecture_dir>\<video>.mp4" `
-  --out "<lecture_dir>\逐字稿.txt" `
-  --model "large-v3-turbo"
+  --out "<lecture_dir>\逐字稿.txt"
+
+# Explicit English lecture transcription
+uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\transcribe_mp4.py" `
+  --video "<lecture_dir>\<video>.mp4" `
+  --lang en
+
+# Translate non-English speech (e.g. Chinese/Japanese) directly into English WebVTT
+uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\transcribe_mp4.py" `
+  --video "<lecture_dir>\<video>.mp4" `
+  --translate-to-en
 ```
 
+- **Language-aware prompting & conversion**: Detects spoken language first when `--lang auto` so English talks get English punctuation/capitalization prompts while Chinese talks get Traditional Chinese (`s2twp`) conversion via OpenCC (`--no-s2twp` to disable).
+- **Speech-to-English translation (`--translate-to-en` / `--task translate`)**: Automatically switches from `large-v3-turbo` (which OpenAI trained for `transcribe` only) to `large-v3` so speech translation outputs fluent English.
 - **CUDA / CPU auto-detection**: Automatically registers pip-installed NVIDIA cuBLAS/cuDNN DLLs on Windows and runs on GPU (`float16`) when available, falling back seamlessly to CPU (`int8`) if CUDA is absent.
-- **Traditional Chinese (`s2twp`)**: Automatically converts Simplified Chinese Whisper output into Taiwan Traditional Chinese (`繁體中文`) via OpenCC (`--no-s2twp` to disable) and enables Silero VAD (`vad_filter=True`) to prevent silence hallucinations.
 
 ---
 

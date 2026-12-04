@@ -110,8 +110,19 @@ def main() -> None:
     )
     ap.add_argument(
         "--whisper-lang",
-        default=None,
-        help="Optional language code (e.g. 'zh', 'en') passed to Whisper fallback.",
+        default="auto",
+        help="Spoken language code passed to Whisper fallback: 'auto' (default), 'en' (English), 'zh' (Chinese), etc.",
+    )
+    ap.add_argument(
+        "--whisper-task",
+        choices=["transcribe", "translate"],
+        default="transcribe",
+        help="Whisper fallback task: 'transcribe' (keep original language, e.g. English->English or Chinese->Traditional Chinese) or 'translate' (translate speech into English).",
+    )
+    ap.add_argument(
+        "--translate-to-en",
+        action="store_true",
+        help="Prefer English subtitles on YouTube, and if missing, translate MP4 speech directly into English WebVTT via Whisper (`--task translate`).",
     )
     ap.add_argument(
         "--sub-langs",
@@ -154,8 +165,12 @@ def main() -> None:
         f"best[height<={h}]/best"
     )
 
-    langs = [x.strip() for x in args.sub_langs.split(",") if x.strip()]
-    want_subs = (args.subs or args.transcribe_if_missing) and not transcript_path.exists()
+    if args.translate_to_en:
+        langs = ["en", "en-US", "en-GB"]
+    else:
+        langs = [x.strip() for x in args.sub_langs.split(",") if x.strip()]
+    use_whisper_fallback = args.transcribe_if_missing or args.translate_to_en
+    want_subs = (args.subs or use_whisper_fallback) and not transcript_path.exists()
 
     ydl_opts: dict = {
         "format": fmt_selector,
@@ -177,6 +192,7 @@ def main() -> None:
     if not mp4_path.exists():
         sys.exit(f"Expected MP4 was not created: {mp4_path}")
 
+    effective_task = "translate" if args.translate_to_en else args.whisper_task
     sub_status = "skipped"
     if want_subs:
         vtts = list(out_dir.glob(f"{base_name}*.vtt"))
@@ -187,8 +203,8 @@ def main() -> None:
             sub_status = f"saved_youtube_sub ({chosen.name} -> 逐字稿.txt)"
             for v in vtts:
                 v.unlink(missing_ok=True)
-        elif args.transcribe_if_missing:
-            print("[whisper-fallback] No YouTube subtitles found; transcribing MP4 with faster-whisper ...")
+        elif use_whisper_fallback:
+            print(f"[whisper-fallback] No matching YouTube subtitles found; running faster-whisper (task={effective_task}, lang={args.whisper_lang}) ...")
             transcribe_script = Path(__file__).resolve().parent / "transcribe_mp4.py"
             uv_bin = shutil.which("uv") or "uv"
             cmd = [
@@ -196,11 +212,11 @@ def main() -> None:
                 "--video", str(mp4_path),
                 "--out", str(transcript_path),
                 "--model", args.whisper_model,
+                "--lang", args.whisper_lang,
+                "--task", effective_task,
             ]
-            if args.whisper_lang:
-                cmd.extend(["--lang", args.whisper_lang])
             subprocess.run(cmd, check=True)
-            sub_status = f"transcribed_from_mp4 (model={args.whisper_model})"
+            sub_status = f"whisper_{effective_task}_from_mp4 (lang={args.whisper_lang}, model={args.whisper_model})"
         else:
             sub_status = "none_available_on_youtube"
     elif transcript_path.exists():
