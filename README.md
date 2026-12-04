@@ -1,10 +1,110 @@
-# video-lecture-organizer
+# video-lecture-organizer — 演講影片簡報擷取與 Standalone 圖文網頁整理技能
 
-Agent skill for extracting deduplicated, portrait-free presentation slides from lecture/commentary MP4 videos and synthesizing transcripts + slides + MP4 into a standalone pure HTML + Vanilla JS interactive study page.
+將演講、訪談、財經評論或研討會的 **MP4 影片**與**逐字稿（`.txt` / `.vtt` / `.srt`）**，自動整理為：
+1. **不重複、無主持人頭像（自動裁除子母畫面 PiP）的高畫質簡報圖集**（`slides/slide_01.png ...`）
+2. **單一純 HTML＋Vanilla JS 離線互動網頁**（`*_Standalone.html`，內嵌 Base64 壓縮簡報與完整可搜尋逐字稿、支援點擊時間軸同步跳轉 MP4 播放）
 
-## Structure
+---
 
-- `SKILL.md` — Workflow instructions, multimodal review checklist, epistemic tagging rules (`講者引述` / `講者觀點` / `預測` / `待核`), and `content.json` schema.
-- `scripts/extract_slides.py` — Two-stage (`candidate` / `finalize`) FFmpeg + OpenCV slide extractor, deduplicator, and PiP speaker-inset cropper (compatible with `uv run` and Windows Unicode paths).
-- `scripts/build_standalone.py` — Resizes & Base64-encodes slides, parses WebVTT/SRT/plain-text transcripts, injects structured content into `assets/template.html`, and validates references + JS syntax (`node --check`).
-- `assets/template.html` — Zero-dependency pure HTML + CSS + Vanilla JS interactive template (timeline bar, floating video dock, lightbox, font scaling, dark/light theme, live transcript search).
+## 核心特色
+
+- **兩階段多模態簡報擷取與去重**：透過 FFmpeg 等距取樣與避開子母畫面的全域餘弦相似度分群，跨全片自動去重；產生編號總覽圖（Contact Sheet）供 AI 視覺模型檢視後，精準裁除右下／角落人像視窗，同時自動保留全螢幕簡報不誤裁。
+- **知識確定性分級（Epistemic Tagging）**：將講者內容明確區分為 `講者引述`、`講者觀點`、`預測`、`待核`（語音辨識同音誤植提醒），並將偏離主軸的片尾觀眾提問／閒聊收斂至附錄章節。
+- **零外部依賴 Standalone 網頁**：無須任何 CDN 或前端框架，單一 `.html` 檔即可離線開啟、下載與分享：
+  - 頂部章節導覽列、深／淺色主題切換、`A-` / `A+` 字級縮放
+  - 核心命題摘要卡、邏輯依賴脈絡圖、互動式章節時間軸（標記簡報出現時間點）
+  - 關鍵數據速查表、簡報燈箱檢視器（支援鍵盤 `←` `→` `Esc` 與一鍵跳轉影片）
+  - 浮動可縮放 `<video>` 播放器 ＋ 即時關鍵字高亮搜尋逐字稿
+- **跨平台與 Windows 中文路徑安全**：Python 腳本採用 PEP 723 內嵌相依套件（透過 `uv run` 免手動建環境），並全面使用 `np.fromfile` + `cv2.imdecode` 解決 OpenCV 在 Windows 中文路徑讀寫失敗問題。
+
+---
+
+## 環境需求（Prerequisites）
+
+執行本技能的輔助腳本需具備以下命令列工具：
+
+- **[FFmpeg](https://ffmpeg.org/)**（含 `ffmpeg` 與 `ffprobe`，用於影片取樣與擷取高畫質影格）
+- **[uv](https://docs.astral.sh/uv/)**（用於直接執行 `uv run scripts/*.py`，會自動快取安裝 `opencv-python-headless` 與 `numpy`，無須手動管理虛擬環境）
+- **[Node.js](https://nodejs.org/)**（選用，`build_standalone.py` 會自動呼叫 `node --check` 驗證內嵌 JavaScript 語法）
+
+Windows（Scoop）快速安裝環境工具範例：
+```powershell
+scoop install ffmpeg uv nodejs
+```
+
+---
+
+## 安裝方式（Installation）
+
+支援所有相容 Agent Skills 規範的工具（Google Antigravity、Claude Code、GitHub Copilot CLI、Codex、Cursor、OpenCode、Amp 等）。
+
+> **注意**：由於 `juliuschou/video-lecture-organizer` 為 **Private（私有）** 儲存庫，安裝前請確認本機 `git` 或 `gh auth status` 已登入並具備讀取權限。
+
+### 方式一：使用 `npx skills` 安裝（跨 Agent 通用）
+
+```bash
+npx skills add https://github.com/juliuschou/video-lecture-organizer --skill video-lecture-organizer
+```
+
+### 方式二：直接 Clone 至全域 Skills 目錄
+
+- **Google Antigravity（Windows PowerShell）**：
+  ```powershell
+  gh repo clone juliuschou/video-lecture-organizer "$HOME\.gemini\config\skills\video-lecture-organizer"
+  ```
+- **Google Antigravity（macOS / Linux）**：
+  ```bash
+  gh repo clone juliuschou/video-lecture-organizer ~/.gemini/config/skills/video-lecture-organizer
+  ```
+- **Claude Code**：
+  ```bash
+  gh repo clone juliuschou/video-lecture-organizer ~/.claude/skills/video-lecture-organizer
+  ```
+
+### 方式三：安裝至單一專案工作區（Workspace-local）
+
+在專案根目錄下執行：
+```bash
+gh repo clone juliuschou/video-lecture-organizer .agents/skills/video-lecture-organizer
+```
+
+### 更新技能
+
+在安裝目錄下執行 `git pull` 即可取得最新版本：
+```powershell
+git -C "$HOME\.gemini\config\skills\video-lecture-organizer" pull
+```
+
+---
+
+## 使用方式（Usage）
+
+在對話中直接輸入 `/video-lecture-organizer` 或以自然語言描述需求，支援三種執行模式：
+
+1. **端到端全自動整理（MP4 ＋ 逐字稿 → 簡報圖 ＋ Standalone HTML）**
+   ```text
+   /video-lecture-organizer
+   請將「D:\演講整理\主題資料夾」內的 MP4 擷取不重複且無頭像的簡報圖，並結合逐字稿.txt 製作圖文並茂的純 JS + HTML Standalone 網頁。
+   ```
+
+2. **僅擷取去重、無頭像簡報圖（Stage 1）**
+   ```text
+   請擷取 "D:\演講整理\主題\演講.mp4" 圖片，注意不要重複；若一個畫面有兩個圖像，請擷取比例較大的簡報並排除人像。
+   ```
+
+3. **已有簡報圖與逐字稿，直接產出 Standalone 網頁（Stage 2–4）**
+   ```text
+   /video-lecture-organizer
+   請根據 逐字稿.txt、slides 資料夾與 演講.mp4 製作圖文並茂的純 JS + HTML Standalone 網頁。
+   ```
+
+> **MP4 播放說明**：產出的 `*_Standalone.html` 已將所有簡報圖片與逐字稿內嵌於單一檔案中；由於演講 MP4 動輒數百 MB，網頁採相對路徑讀取影片，離線觀看與點擊時間跳轉時請將 `.html` 與 `.mp4` 放在同一個資料夾下。
+
+---
+
+## 檔案結構說明（File Inventory）
+
+- `SKILL.md` — 技能主指令檔：定義三階段工作流、多模態檢視清單、知識確定性標籤規範與 `content.json` 結構範例。
+- `scripts/extract_slides.py` — 兩階段（`candidate` 初篩總覽 ／ `finalize` 裁切輸出）簡報擷取去重腳本，輸出 `slides/slide_01.png ...` 與含出現秒數的 `slides/slides_manifest.json`。
+- `scripts/build_standalone.py` — 自動縮圖並轉為 Base64 JPEG（預設最大寬度 `1400px`）、解析 WebVTT／SRT／純文字逐字稿並合併段落、注入 `assets/template.html`，並執行圖片參照與 JS 語法檢查。
+- `assets/template.html` — 純 HTML＋CSS＋Vanilla JS 互動式網頁範本（支援列印樣式、RWD、深淺色主題、字級調整、浮動影片視窗、燈箱與逐字稿即時搜尋）。
