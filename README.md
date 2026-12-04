@@ -1,13 +1,15 @@
-# video-lecture-organizer — 演講影片簡報擷取與 Standalone 圖文網頁整理技能
+# video-lecture-organizer — YouTube 演講下載、簡報擷取與 Standalone 圖文網頁整理技能
 
-將演講、訪談、財經評論或研討會的 **MP4 影片**與**逐字稿（`.txt` / `.vtt` / `.srt`）**，自動整理為：
-1. **不重複、無主持人頭像（自動裁除子母畫面 PiP）的高畫質簡報圖集**（`slides/slide_01.png ...`）
-2. **單一純 HTML＋Vanilla JS 離線互動網頁**（`*_Standalone.html`，內嵌 Base64 壓縮簡報與完整可搜尋逐字稿、支援點擊時間軸同步跳轉 MP4 播放）
+支援從 **YouTube 網址**或本機 **MP4 影片**出發，搭配**逐字稿（`.txt` / `.vtt` / `.srt`）**，自動整理為：
+1. **瀏覽器相容的 MP4 影片與字幕逐字稿**（透過 `yt-dlp` 自動下載 `<=1080p` H.264 MP4，並可一併擷取清理後的 WebVTT `逐字稿.txt`）
+2. **不重複、無主持人頭像（自動裁除子母畫面 PiP）的高畫質簡報圖集**（`slides/slide_01.png ...`）
+3. **單一純 HTML＋Vanilla JS 離線互動網頁**（`*_Standalone.html`，內嵌 Base64 壓縮簡報與完整可搜尋逐字稿、支援點擊時間軸同步跳轉 MP4 播放）
 
 ---
 
 ## 核心特色
 
+- **免手動安裝的 YouTube 轉 MP4 與字幕下載**：內建 `scripts/download_youtube.py`，透過 `uv run` 自動載入 `yt-dlp` 下載 H.264/AAC `.mp4`（預設最高 `1080p`，兼顧簡報清晰度與檔案大小），並可選配 `--subs` 自動下載中／英文字幕、清除自動字幕重複滾動行後存為 `逐字稿.txt`。
 - **兩階段多模態簡報擷取與去重**：透過 FFmpeg 等距取樣與避開子母畫面的全域餘弦相似度分群，跨全片自動去重；產生編號總覽圖（Contact Sheet）供 AI 視覺模型檢視後，精準裁除右下／角落人像視窗，同時自動保留全螢幕簡報不誤裁。
 - **知識確定性分級（Epistemic Tagging）**：將講者內容明確區分為 `講者引述`、`講者觀點`、`預測`、`待核`（語音辨識同音誤植提醒），並將偏離主軸的片尾觀眾提問／閒聊收斂至附錄章節。
 - **零外部依賴 Standalone 網頁**：無須任何 CDN 或前端框架，單一 `.html` 檔即可離線開啟、下載與分享：
@@ -79,20 +81,30 @@ git -C "$HOME\.gemini\config\skills\video-lecture-organizer" pull
 
 ## 使用方式（Usage）
 
-在對話中直接輸入 `/video-lecture-organizer` 或以自然語言描述需求，支援三種執行模式：
+在對話中直接輸入 `/video-lecture-organizer` 或以自然語言描述需求，支援以下執行模式：
 
-1. **端到端全自動整理（MP4 ＋ 逐字稿 → 簡報圖 ＋ Standalone HTML）**
+1. **從 YouTube 網址一鍵下載 MP4（並可連同簡報擷取＋Standalone 網頁一次完成）**
+   ```text
+   /video-lecture-organizer
+   請將這個 YouTube 影片 https://www.youtube.com/watch?v=XXXX 下載為 MP4（含字幕），擷取無頭像去重簡報並做成 Standalone HTML。
+   ```
+   若只需要單純下載為 MP4：
+   ```text
+   請幫我把 https://www.youtube.com/watch?v=XXXX 下載成 MP4 放到「D:\演講整理\主題資料夾」。
+   ```
+
+2. **本機端到端整理（MP4 ＋ 逐字稿 → 簡報圖 ＋ Standalone HTML）**
    ```text
    /video-lecture-organizer
    請將「D:\演講整理\主題資料夾」內的 MP4 擷取不重複且無頭像的簡報圖，並結合逐字稿.txt 製作圖文並茂的純 JS + HTML Standalone 網頁。
    ```
 
-2. **僅擷取去重、無頭像簡報圖（Stage 1）**
+3. **僅擷取去重、無頭像簡報圖（Stage 1）**
    ```text
    請擷取 "D:\演講整理\主題\演講.mp4" 圖片，注意不要重複；若一個畫面有兩個圖像，請擷取比例較大的簡報並排除人像。
    ```
 
-3. **已有簡報圖與逐字稿，直接產出 Standalone 網頁（Stage 2–4）**
+4. **已有簡報圖與逐字稿，直接產出 Standalone 網頁（Stage 2–4）**
    ```text
    /video-lecture-organizer
    請根據 逐字稿.txt、slides 資料夾與 演講.mp4 製作圖文並茂的純 JS + HTML Standalone 網頁。
@@ -104,7 +116,8 @@ git -C "$HOME\.gemini\config\skills\video-lecture-organizer" pull
 
 ## 檔案結構說明（File Inventory）
 
-- `SKILL.md` — 技能主指令檔：定義三階段工作流、多模態檢視清單、知識確定性標籤規範與 `content.json` 結構範例。
+- `SKILL.md` — 技能主指令檔：定義 Stage 0–4 工作流、多模態檢視清單、知識確定性標籤規範與 `content.json` 結構範例。
+- `scripts/download_youtube.py` — 透過 `yt-dlp` 將 YouTube 網址下載為 H.264/AAC `.mp4`（預設 `<=1080p`），並支援 `--subs` 自動下載且清理 WebVTT 字幕為 `逐字稿.txt`。
 - `scripts/extract_slides.py` — 兩階段（`candidate` 初篩總覽 ／ `finalize` 裁切輸出）簡報擷取去重腳本，輸出 `slides/slide_01.png ...` 與含出現秒數的 `slides/slides_manifest.json`。
 - `scripts/build_standalone.py` — 自動縮圖並轉為 Base64 JPEG（預設最大寬度 `1400px`）、解析 WebVTT／SRT／純文字逐字稿並合併段落、注入 `assets/template.html`，並執行圖片參照與 JS 語法檢查。
 - `assets/template.html` — 純 HTML＋CSS＋Vanilla JS 互動式網頁範本（支援列印樣式、RWD、深淺色主題、字級調整、浮動影片視窗、燈箱與逐字稿即時搜尋）。

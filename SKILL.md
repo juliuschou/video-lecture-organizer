@@ -1,11 +1,11 @@
 ---
 name: video-lecture-organizer
-description: Extract deduplicated, portrait-free presentation slides from lecture/talk MP4 videos and/or synthesize transcripts, slide images, and MP4 video into a rich, interactive, standalone pure HTML + Vanilla JS webpage. Always use this skill whenever the user wants to (1) capture or deduplicate slides/charts from an MP4 video while excluding speaker portraits or Picture-in-Picture (PiP) insets, (2) organize a talk, podcast, financial commentary, webinar, or lecture folder containing a transcript (逐字稿.txt / .vtt / .srt), slides, and MP4 into an illustrated standalone HTML note/page, or (3) run both steps end-to-end.
+description: Download YouTube lecture/talk videos as MP4 (with optional subtitles), extract deduplicated portrait-free presentation slides from MP4 videos, and/or synthesize transcripts, slide images, and MP4 video into a rich, interactive, standalone pure HTML + Vanilla JS webpage. Always use this skill whenever the user provides a YouTube URL to download as MP4 or organize into notes, wants to capture/deduplicate slides from an MP4 while excluding speaker portraits or Picture-in-Picture (PiP) insets, or wants to turn a lecture folder (逐字稿.txt / .vtt / .srt + slides + MP4) into a standalone HTML webpage.
 ---
 
 # Video Lecture Organizer
 
-Turn raw lecture/commentary videos and transcripts into clean slide decks and downloadable, single-file standalone HTML + Vanilla JS study pages.
+Turn YouTube URLs or local lecture/commentary MP4 videos and transcripts into clean slide decks and downloadable, single-file standalone HTML + Vanilla JS study pages.
 
 ## Bundled Resources
 
@@ -13,25 +13,46 @@ Turn raw lecture/commentary videos and transcripts into clean slide decks and do
 video-lecture-organizer/
 ├── SKILL.md
 ├── scripts/
+│   ├── download_youtube.py   # Zero-install yt-dlp YouTube -> H.264 MP4 (+ optional WebVTT 逐字稿.txt)
 │   ├── extract_slides.py     # Two-pass FFmpeg + OpenCV slide extractor, deduplicator & PiP cropper
 │   └── build_standalone.py   # Base64 slide encoder + transcript parser + standalone HTML builder
 └── assets/
     └── template.html         # Pure HTML + CSS + Vanilla JS interactive template (zero CDN deps)
 ```
 
-Always run bundled Python scripts via `uv run <script_path>` (they carry PEP 723 inline dependencies for `opencv-python-headless` and `numpy`, so no global Python install is required).
+Always run bundled Python scripts via `uv run <script_path>` (they carry PEP 723 inline dependencies for `yt-dlp`, `opencv-python-headless`, and `numpy`, so no global Python or yt-dlp install is required).
 
 ---
 
 ## Step 0: Route by Available Inputs & Goal
 
-Inspect the target lecture directory first (`ffprobe` for video duration/resolution, check whether `slides/` or `images/` and `逐字稿.txt` already exist), then enter at the right stage:
+Inspect the user's request and target directory first, then enter at the right stage:
 
 | User Request & Existing Files | Stages to Run |
 |---|---|
-| Only wants deduplicated, portrait-free slides from `.mp4` | **Stage 1** only |
+| Only wants to download a YouTube URL as `.mp4` (with or without subtitles) | **Stage 0** only |
+| Gives a YouTube URL and wants slides and/or a standalone HTML study page | **Stage 0 → Stage 1** (and **→ Stage 2 → 3 → 4** if HTML requested) |
+| Local `.mp4` exists; only wants deduplicated, portrait-free slides | **Stage 1** only |
 | Already has `slides/` (or `images/`) + transcript + `.mp4`, wants standalone HTML | **Stage 2 → Stage 3 → Stage 4** |
-| Has `.mp4` + transcript (no slides yet), wants standalone HTML | **Stage 1 → Stage 2 → Stage 3 → Stage 4** |
+| Local `.mp4` + transcript exist (no slides yet), wants standalone HTML | **Stage 1 → Stage 2 → Stage 3 → Stage 4** |
+
+---
+
+## Stage 0: Download YouTube Video as MP4 (Optional Entry Point)
+
+When the user provides a YouTube URL (`youtube.com/watch?v=...`, `youtu.be/...`, `youtube.com/live/...`):
+
+```powershell
+uv run "C:\Users\samchou\.gemini\config\skills\video-lecture-organizer\scripts\download_youtube.py" `
+  --url "<youtube_url>" `
+  --out-dir "<workspace>\<主題資料夾>" `
+  --name "<主題檔名>" `
+  --subs
+```
+
+- **Browser-ready MP4**: Selects `<=1080p` H.264 (`avc1`) + AAC (`mp4a`) streams first and merges into `.mp4` via `ffmpeg`, ensuring smooth playback in HTML5 `<video>` without 4K file-size bloat (override height with `--max-height`). If `--out-dir` / `--name` are omitted, it automatically creates `<cwd>/<sanitized_video_title>/<sanitized_video_title>.mp4`.
+- **Automatic transcript (`--subs`)**: When `--subs` is passed and `逐字稿.txt` does not already exist in `--out-dir`, the script downloads manual or auto-generated subtitles (`zh-TW,zh-Hant,zh,en` priority), strips rolling-caption duplicate lines and inline `<c>` tags, and writes a clean WebVTT `逐字稿.txt` ready for Stage 2 & Stage 3.
+- **No subtitles on YouTube**: If `subtitles_status` returns `"none_available_on_youtube"` and the user asked for a full HTML note, inform the user that the MP4 is downloaded and ask them to provide `逐字稿.txt` (or confirm how they want to transcribe the audio) before proceeding to Stage 2.
 
 ---
 
